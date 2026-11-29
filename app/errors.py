@@ -3,7 +3,6 @@
 
 from flask import jsonify
 from werkzeug.exceptions import HTTPException
-from marshmallow import ValidationError
 from app.extensions import jwt
 
 
@@ -15,6 +14,9 @@ def register_error_handlers(app):
     # handles Flask's own errors (404, 405, ...), e.g. from get_or_404
     @app.errorhandler(HTTPException)
     def handle_http_error(e):
+        messages = getattr(e, "data", {}).get("messages")
+        if messages:  # bad input caught by @blp.arguments -> 400 with field errors
+            return jsonify(error="validation failed", details=messages.get("json", messages)), e.code
         return error(e.description, e.code)
 
     # handles any crash: logs the details, but hides them from the client
@@ -22,11 +24,6 @@ def register_error_handlers(app):
     def handle_unexpected_error(e):
         app.logger.exception(e)
         return error("internal server error", 500)
-
-    # bad input anywhere -> 400 with the error for each field
-    @app.errorhandler(ValidationError)
-    def handle_validation_error(e):
-        return jsonify(error="validation failed", details=e.messages), 400
 
     # JWT problems -> 401 in our usual {"error": ...} shape
     @jwt.unauthorized_loader

@@ -12,6 +12,18 @@ class Config:
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-jwt-fallback")
     # tokens stop working after 1 hour, which limits damage if one is stolen
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
+    # Swagger / OpenAPI docs, served at /docs
+    API_TITLE = "AnnoTrack API"
+    API_VERSION = "v1"
+    OPENAPI_VERSION = "3.0.3"
+    OPENAPI_URL_PREFIX = "/"
+    OPENAPI_SWAGGER_UI_PATH = "/docs"
+    OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/"
+    # adds the "Authorize" button so you can paste a JWT in the docs
+    API_SPEC_OPTIONS = {
+        "components": {"securitySchemes": {"bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}}},
+        "security": [{"bearerAuth": []}],
+    }
 
 class TestingConfig(Config):
     TESTING = True

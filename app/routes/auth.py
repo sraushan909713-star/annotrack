@@ -1,21 +1,22 @@
 # WHAT: Register, log in (get a JWT token), and "who am I".
 # WHY:  Every protected endpoint later needs to know who is calling and their role.
 
-from flask import Blueprint, jsonify, request
 from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_required
+from flask_smorest import Blueprint
 from sqlalchemy.exc import IntegrityError
 
 from app.errors import error
 from app.extensions import db
 from app.models import User
-from app.schemas import login_schema, register_schema, user_schema
+from app.schemas import LoginSchema, RegisterSchema, TokenSchema, UserSchema
 
-auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
+auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth", description="Register, log in, who am I")
 
 
 @auth_bp.post("/register")
-def register():
-    data = register_schema.load(request.get_json(silent=True) or {})
+@auth_bp.arguments(RegisterSchema)
+@auth_bp.response(201, UserSchema)
+def register(data):
     user = User(username=data["username"], role=data["role"])
     user.set_password(data["password"])
     db.session.add(user)
@@ -24,12 +25,13 @@ def register():
     except IntegrityError:
         db.session.rollback()
         return error("username already taken", 409)
-    return jsonify(user_schema.dump(user)), 201
+    return user
 
 
 @auth_bp.post("/login")
-def login():
-    data = login_schema.load(request.get_json(silent=True) or {})
+@auth_bp.arguments(LoginSchema)
+@auth_bp.response(200, TokenSchema)
+def login(data):
     user = db.session.scalar(db.select(User).where(User.username == data["username"]))
 
     # same message for "no such user" and "wrong password", so attackers can't discover usernames
@@ -38,11 +40,11 @@ def login():
 
     # identity = who this is (must be a string); the role travels inside the token
     token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
-    return jsonify(access_token=token), 200
+    return {"access_token": token}
 
 
 @auth_bp.get("/me")
 @jwt_required()  # no valid token -> 401, and this function never runs
+@auth_bp.response(200, UserSchema)
 def me():
-    user = db.get_or_404(User, int(get_jwt_identity()), description="user not found")
-    return jsonify(user_schema.dump(user)), 200
+    return db.get_or_404(User, int(get_jwt_identity()), description="user not found")
