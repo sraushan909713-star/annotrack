@@ -17,6 +17,10 @@ class BatchSchema(Schema):
     status = fields.String(load_default="open", validate=validate.OneOf(BATCH_STATUSES))
     created_at = fields.DateTime(dump_only=True)
 
+# same fields, used by PATCH with partial=True (separate name keeps the docs clear)
+class BatchUpdateSchema(BatchSchema):
+    pass
+
 
 class SceneSchema(Schema):
     id = fields.Integer(dump_only=True)
@@ -26,13 +30,6 @@ class SceneSchema(Schema):
     label_count = fields.Integer(strict=True, load_default=0, validate=validate.Range(min=0))
     notes = fields.String(allow_none=True)
     created_at = fields.DateTime(dump_only=True)
-
-
-# one object for single items, one for lists
-batch_schema = BatchSchema()
-batches_schema = BatchSchema(many=True)
-scene_schema = SceneSchema()
-scenes_schema = SceneSchema(many=True) 
 
 
 ROLES = ["annotator", "reviewer"]
@@ -57,7 +54,6 @@ class UserSchema(Schema):
     role = fields.String(dump_only=True)
     created_at = fields.DateTime(dump_only=True)
 
-
-register_schema = RegisterSchema()
-login_schema = LoginSchema()
-user_schema = UserSchema()
+# what /login sends back
+class TokenSchema(Schema):
+    access_token = fields.String(dump_only=True)

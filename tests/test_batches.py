@@ -85,3 +85,8 @@ def test_patch_to_existing_name_returns_409(client, reviewer_headers, batch):
     client.post("/api/batches", json={"name": "Day Rain", "scenario": "urban"}, headers=reviewer_headers)
     res = client.patch(f"/api/batches/{batch['id']}", json={"name": "Day Rain"}, headers=reviewer_headers)
     assert res.status_code == 409
+
+
+def test_annotator_with_bad_body_gets_403_not_400(client, annotator_headers):
+    res = client.post("/api/batches", json={}, headers=annotator_headers)
+    assert res.status_code == 403  # permission is checked before the body
