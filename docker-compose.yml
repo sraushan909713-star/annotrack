@@ -1,0 +1,32 @@
+# WHAT: Starts two containers together: the API and a PostgreSQL database.
+# WHY:  One command (docker compose up) gives you the whole system, like in production.
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: annotrack
+      POSTGRES_PASSWORD: annotrack
+      POSTGRES_DB: annotrack
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # keeps data when the container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U annotrack"]
+      interval: 2s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "5001:5000"  # your Mac's 5001 -> container's 5000
+    environment:
+      DATABASE_URL: postgresql+psycopg://annotrack:annotrack@db:5432/annotrack
+      SECRET_KEY: ${SECRET_KEY}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+    depends_on:
+      db:
+        condition: service_healthy  # wait until Postgres is ready
+
+volumes:
+  pgdata:
+  
