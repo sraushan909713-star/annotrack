@@ -57,3 +57,18 @@ class UserSchema(Schema):
 # what /login sends back
 class TokenSchema(Schema):
     access_token = fields.String(dump_only=True)
+
+UPLOAD_TYPES = ["video/mp4", "image/jpeg", "image/png"]
+
+
+# what the client sends to ask for an upload link
+class UploadRequestSchema(Schema):
+    filename = fields.String(required=True, validate=validate.Length(min=1, max=200))
+    content_type = fields.String(required=True, validate=validate.OneOf(UPLOAD_TYPES))
+
+
+# what we send back: the link, where the file will live, and how long the link works
+class UploadUrlSchema(Schema):
+    upload_url = fields.String(dump_only=True)
+    key = fields.String(dump_only=True)
+    expires_in = fields.Integer(dump_only=True)

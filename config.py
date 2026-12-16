@@ -8,6 +8,11 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-fallback")  # Default value for development
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///annotrack.db")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # S3 uploads: bucket name and region come from .env
+    AWS_REGION = os.getenv("AWS_REGION", "ap-south-1")
+    S3_BUCKET = os.getenv("S3_BUCKET")
+    # presigned upload links stop working after 5 minutes
+    S3_UPLOAD_URL_EXPIRES = 300
     # key used to sign tokens; anyone who has it can create valid tokens
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-jwt-fallback")
     # tokens stop working after 1 hour, which limits damage if one is stolen
